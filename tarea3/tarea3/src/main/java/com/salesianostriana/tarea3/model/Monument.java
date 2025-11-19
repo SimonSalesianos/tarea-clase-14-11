@@ -3,28 +3,26 @@ package com.salesianostriana.tarea3.model;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 import lombok.*;
-import org.springframework.data.annotation.Id;
 
-@Entity
-@Getter
-@Setter
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Entity
 public class Monument {
 
+    @GeneratedValue
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
-    private String countryCode;
-    private String countryName;
-    private String city;
-    private Double latitude;
-    private Double longitude;
-    private String name;
-    private String description;
-    private String photoUrl;
+    private Long id;
+
+
+    private String isoCode;
+    private String pais;
+    private String localizacion;
+    private String nombre;
+    private String descripcion;
+    private String url;
 
 }

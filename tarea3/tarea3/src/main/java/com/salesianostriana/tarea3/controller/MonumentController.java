@@ -1,59 +1,143 @@
 package com.salesianostriana.tarea3.controller;
 
+import com.salesianostriana.tarea3.model.CrearMonumentoCmd;
 import com.salesianostriana.tarea3.model.Monument;
+import com.salesianostriana.tarea3.model.MonumentoResponse;
 import com.salesianostriana.tarea3.service.MonumentService;
-import org.springframework.beans.factory.annotation.Autowired;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("/monument")
+@RequestMapping("/monumento/")
+@RequiredArgsConstructor
+@Tag(name = "Monumento", description = "El controlador de monumentos, para poder realizar todas las operaciones de gestión")
 public class MonumentController {
 
-    @Autowired
-    private MonumentService service;
+    private final MonumentService servicio;
 
     @GetMapping
-    public ResponseEntity<List<Monument>> getAllMonuments() {
-        List<Monument> monuments = service.findAll();
-        if (monuments.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(monuments);
+    @Operation(summary = "Endpoint para obtener todos los monumentos almacenados")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Se han encontrado monumentos",
+                    content = @Content(
+                            mediaType = "application/json",
+                            array = @ArraySchema(schema = @Schema(implementation = MonumentoResponse.class)),
+                            examples = @ExampleObject(value = """
+                                    [
+                                        {
+                                            "descripcion": "La Giralda de Sevilla es muy bonita porque yo he estado allí",
+                                            "pais": "España"
+                                        }
+                                    ]
+                                    """)
+
+
+                    )
+            )
+    })
+    public List<MonumentoResponse> getAll(){
+        return servicio.getAll()
+                .stream()
+                .map(monument -> MonumentoResponse.of(monument))
+                //.map(MonumentoResponse::of)
+                .toList();
     }
 
+    @ApiResponses(
+            value = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Monumento encontrado",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = MonumentoResponse.class)
+                            )
+                    ),
+                    @ApiResponse(
+                            responseCode = "404",
+                            description = "No se han encontrado monumentos",
+                            content = @Content(
+                                    mediaType = "application/json",
+                                    schema = @Schema(implementation = ProblemDetail.class),
+                                    examples = @ExampleObject(
+                                            value = """
+                                                    {
+                                                      "type": "http://dam.salesianos-triana.com/monumento-not-found",
+                                                      "title": "Monumento no encontrado",
+                                                      "status": 404,
+                                                      "detail": "No se ha encontrado el monumento con id 1",
+                                                      "instance": "/monumento/1"
+                                                    }
+                                                    """
+                                    )
+                            )
+                    )
+            }
+    )
     @GetMapping("/{id}")
-    public ResponseEntity<Monument> getMonumentById(@PathVariable Integer id) {
-        return service.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<MonumentoResponse> getById(@PathVariable Long id){
+
+        return ResponseEntity.ok(
+                MonumentoResponse.of(servicio.getById(id)));
     }
+
 
     @PostMapping
-    public ResponseEntity<?> createMonument(@RequestBody Monument monument) {
-        Monument saved = service.save(monument);
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+    public ResponseEntity<MonumentoResponse> create(
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Datos necesarios para crear un nuevo monumento",
+                    required = true,
+                    content = @Content(
+                            schema = @Schema(implementation = CrearMonumentoCmd.class),
+                            examples = @ExampleObject(
+                                    value = """
+                                            {
+                                                "descripcion": "La Giralda de Sevilla es muy bonita porque yo he estado allí",
+                                                "pais": "España"
+                                            }
+                                            """
+                            )
+                    )
+            )
+            @RequestBody CrearMonumentoCmd cmd
+    ) {
+        Monument nuevo = servicio.save(cmd);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(MonumentoResponse.of(nuevo));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateMonument(@PathVariable Integer id, @RequestBody Monument monument) {
-        if (!service.existsById(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        monument.setId(id);
-        Monument updated = service.save(monument);
-        return ResponseEntity.ok(updated);
+    public ResponseEntity<MonumentoResponse> edit(
+            @PathVariable Long id,
+            @RequestBody CrearMonumentoCmd cmd) {
+
+        return ResponseEntity.ok(
+                MonumentoResponse.of(
+                        servicio.edit(cmd, id)
+                ));
+
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteMonument(@PathVariable Integer id) {
-        if (!service.existsById(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        service.deleteById(id);
+    public ResponseEntity<?> delete(@PathVariable Long id) {
+        servicio.deleteById(id);
         return ResponseEntity.noContent().build();
     }
+
+
 }
